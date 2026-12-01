@@ -32,3 +32,34 @@ html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; backgroun
 
 /* stamina ring */
 .v-ring--stamina { --tone: #facc15; }
+
+/* ── money and identity: on dark cards so they read over any scenery ── */
+.hud-money { display: grid; justify-items: end; gap: 6px; }
+.hud-money .v-money { gap: 6px; text-shadow: none; }
+.hud-money .v-money__row,
+.hud-identity {
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(8, 9, 12, 0.78);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(6px);
+}
+.hud-money .v-money__label {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: rgba(255, 255, 255, 0.72);
+}
+.hud-money .v-money__label svg { width: 13px; height: 13px; }
+.hud-money .v-money__value { color: #fff; }
+.hud-money__row--cash .v-money__value { color: #6ee7a0; }            /* cash: green */
+.hud-money .v-money__value--bank { font-size: 17px; color: #93c5fd; } /* bank: blue */
+
+.hud-identity {
+    display: flex; align-items: center; gap: 10px;
+    font: 650 12px/1 var(--v-font); color: #fff;
+}
+.hud-identity.is-hidden { display: none; }
+.hud-identity svg { width: 13px; height: 13px; }
+.hud-identity__id { display: inline-flex; align-items: center; gap: 5px; color: rgba(255, 255, 255, 0.85); font-variant-numeric: tabular-nums; }
+.hud-identity__job { display: inline-flex; align-items: center; gap: 6px; }
+.hud-identity__job::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #6b7280; }
+.hud-identity__job.is-on::before { background: #4ade80; box-shadow: 0 0 8px #4ade80; }

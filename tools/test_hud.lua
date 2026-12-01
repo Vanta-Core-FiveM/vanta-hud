@@ -95,6 +95,8 @@ function CreateThread() end
 function RegisterCommand() end
 function RegisterNUICallback() end
 function GetCurrentResourceName() return 'vanta-hud' end
+function PlayerId() return 0 end
+function GetPlayerServerId() return 12 end
 LocalPlayer = { state = {} }
 local playerData = { money = { cash = 100, bank = 500 }, metadata = {} }
 Core.Functions.GetPlayerData = function() return playerData end
@@ -120,6 +122,21 @@ handlers['hud:client:OnMoneyChange']('cash', 250, false)
 check('same change twice still flashes', #messages == count + 1)
 handlers['hud:client:OnMoneyChange']('crypto', 5, false)
 check('other money types ignored', #messages == count + 1)
+
+-- player ID and job card
+local function lastOf(action) for i = #messages, 1, -1 do if messages[i].action == action then return messages[i] end end end
+messages = {}
+playerData.job = { label = 'Taxi', onduty = true, grade = { name = 'Driver' } }
+handlers['Vanta:Client:OnPlayerLoaded']()
+local idm = lastOf('identity')
+check('ID and job sent on load', idm and idm.id == 12 and idm.job == 'Taxi' and idm.grade == 'Driver' and idm.onduty == true)
+handlers['Vanta:Client:OnJobUpdate']({ label = 'Police', onduty = false, grade = { name = 'Officer' } })
+idm = lastOf('identity')
+check('job change updates the card', idm.job == 'Police' and idm.grade == 'Officer' and idm.onduty == false)
+handlers['Vanta:Client:SetDuty'](true)
+check('going on duty updates the card', lastOf('identity').onduty == true)
+handlers['Vanta:Client:OnJobUpdate']({ label = 'Civilian', onduty = true, grade = { name = 'No Grades' } })
+check('placeholder grade hidden', lastOf('identity').grade == nil)
 
 -- ── cruise control (client/vehicle.lua), stepped frame by frame ──
 do

@@ -33,21 +33,47 @@ local function sendMoney(delta, deltaType, minus)
     SendHud('money', { cash = money.cash or 0, bank = money.bank or 0, delta = delta, deltaType = deltaType, minus = minus }, delta ~= nil)
 end
 
+--- Server ID and job, for the card under the money
+local function sendIdentity()
+    local job = PlayerData.job or {}
+    local grade = type(job.grade) == 'table' and job.grade.name or nil
+    SendHud('identity', {
+        id = GetPlayerServerId(PlayerId()),
+        job = job.label,
+        grade = grade ~= 'No Grades' and grade or nil,
+        onduty = job.onduty == true,
+    })
+end
+
 local function loadPlayer()
     PlayerData = Core.Functions.GetPlayerData() or {}
     sendMoney()
+    sendIdentity()
 end
 
 RegisterNetEvent('Vanta:Client:OnPlayerLoaded', loadPlayer)
 RegisterNetEvent('Vanta:Client:OnPlayerUnload', function() PlayerData = {} end)
 
+-- Job changes and going on/off duty
+RegisterNetEvent('Vanta:Client:OnJobUpdate', function(job)
+    PlayerData.job = job
+    sendIdentity()
+end)
+RegisterNetEvent('Vanta:Client:SetDuty', function(onDuty)
+    PlayerData.job = PlayerData.job or {}
+    PlayerData.job.onduty = onDuty == true
+    sendIdentity()
+end)
+
 RegisterNetEvent('Vanta:Client:OnPlayerUpdated', function(key, val)
     if key == 'all' then
         PlayerData = val or {}
         sendMoney()
+        sendIdentity()
     elseif key then
         PlayerData[key] = val
         if key == 'money' then sendMoney() end
+        if key == 'job' then sendIdentity() end
     end
 end)
 

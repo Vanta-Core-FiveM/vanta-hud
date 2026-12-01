@@ -85,8 +85,19 @@
         const delta = m.delta ? `<span class="v-money__delta ${m.minus ? 'is-minus' : 'is-plus'}">${m.minus ? '−' : '+'}${money(m.delta)}</span>` : '';
         const showDelta = m.deltaType;
         $('#money').innerHTML = `
-            <div class="v-money__row">${showDelta === 'cash' ? delta : ''}<span class="v-money__label">Cash</span><span class="v-money__value">${money(m.cash)}</span></div>
-            <div class="v-money__row">${showDelta === 'bank' ? delta : ''}<span class="v-money__label">Bank</span><span class="v-money__value v-money__value--bank">${money(m.bank)}</span></div>`;
+            <div class="v-money__row hud-money__row--cash">${showDelta === 'cash' ? delta : ''}<span class="v-money__label">${icon('cash')}Cash</span><span class="v-money__value">${money(m.cash)}</span></div>
+            <div class="v-money__row hud-money__row--bank">${showDelta === 'bank' ? delta : ''}<span class="v-money__label">${icon('card')}Bank</span><span class="v-money__value v-money__value--bank">${money(m.bank)}</span></div>`;
+    }
+
+    // ── player ID and job ──
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function identity(p) {
+        const el = $('#identity');
+        el.classList.toggle('is-hidden', p.id == null);
+        const job = p.job ? `${esc(p.job)}${p.grade ? ` · ${esc(p.grade)}` : ''}` : 'Unemployed';
+        el.innerHTML = `
+            <span class="hud-identity__id">${icon('user')}ID ${esc(p.id)}</span>
+            <span class="hud-identity__job ${p.onduty ? 'is-on' : 'is-off'}" title="${p.onduty ? 'On duty' : 'Off duty'}">${job}</span>`;
     }
 
     // ── vehicle ──
@@ -115,7 +126,7 @@
     const handlers = {
         visible: (d) => hudEl.classList.toggle('is-hidden', !d.show),
         accent: (d) => d.color && document.documentElement.style.setProperty('--v-accent', d.color),
-        status, anchor, compass, vehicle,
+        status, anchor, compass, vehicle, identity,
         money: moneyUpdate,
     };
     window.addEventListener('message', (e) => {
@@ -131,6 +142,7 @@
         anchor({ left: 0.0145, top: 0.795, bottom: 0.968, visible: true });
         compass({ heading: 45, street: 'Vespucci Blvd', zone: 'Little Seoul' });
         moneyUpdate({ cash: 1240, bank: 48210, delta: 250, deltaType: 'cash' });
+        identity({ id: 12, job: 'Taxi', grade: 'Driver', onduty: true });
         vehicle({ show: true, speed: 62, unit: 'MPH', fuel: 24, belt: false, cruise: true, engine: 80 });
     }
 })();

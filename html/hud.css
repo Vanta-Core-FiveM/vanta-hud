@@ -1,0 +1,31 @@
+/* vanta-hud layout. Components (rings, compass, money, vehicle) come from vanta.css. */
+
+html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
+
+/* Everything is sized for 1080p; app.js sets `zoom` (and --zoom) from the screen height */
+.hud {
+    position: fixed;
+    inset: 0;
+    font-size: 14px;
+    transition: opacity 0.3s var(--v-ease);
+}
+.hud.is-hidden { opacity: 0; }
+
+.hud-compass { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); }
+.hud-money { position: absolute; right: 30px; top: 24px; }
+.hud-vehicle { position: absolute; right: 30px; bottom: 34px; }
+
+/* Placed just above GTA's minimap. --map-left / --map-top come from the game (fractions of the screen),
+   so this lines up with any resolution and safe-zone setting. Without the minimap it drops to the corner. */
+.hud-vitals {
+    position: absolute;
+    left: calc(var(--map-left, 0.015) * 100vw / var(--zoom, 1));
+    bottom: calc((1 - var(--map-top, 0.78)) * 100vh / var(--zoom, 1) + 12px);
+    transition: bottom 0.35s var(--v-ease), left 0.35s var(--v-ease);
+}
+.hud-vitals.no-map {
+    bottom: calc((1 - var(--map-bottom, 0.97)) * 100vh / var(--zoom, 1));
+}
+
+.hud-fuel-label { display: inline-flex; gap: 5px; align-items: center; }
+.hud-fuel-label svg { width: 12px; height: 12px; }

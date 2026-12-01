@@ -1,0 +1,124 @@
+-- Tests vanta-hud's server stress handling and client message logic with stock Lua 5.4.
+-- Usage (from the repo root): lua tools/test_hud.lua
+local failures, passes = 0, 0
+local function check(name, cond, detail)
+    if cond then passes = passes + 1 else failures = failures + 1; print('FAIL ' .. name .. (detail ~= nil and (': ' .. tostring(detail)) or '')) end
+end
+
+local function loadCfx(path)
+    local f = assert(io.open(path, 'rb')); local src = f:read('a'); f:close()
+    src = src:gsub('`([^`\n]*)`', "joaat('%1')")
+    assert(load(src, '@' .. path, 't'))()
+end
+function joaat(s) return #s end
+
+-- ── shared fakes ──
+local now = 0
+function GetGameTimer() return now end
+local handlers, exported = {}, {}
+function RegisterNetEvent(name, fn) handlers[name] = fn end
+function AddEventHandler(name, fn) handlers[name] = fn end
+local players = {}
+local Core = {
+    Config = { Compat = { QBCore = true } },
+    Functions = {
+        GetPlayer = function(src)
+            local p = players[src]
+            if not p then return nil end
+            return { PlayerData = p, Functions = { SetMetaData = function(key, val) p.metadata[key] = val end } }
+        end,
+    },
+}
+exports = setmetatable({}, {
+    __call = function(_, name, fn) exported[name] = fn end,
+    __index = function() return { GetCoreObject = function() return Core end } end,
+})
+
+loadCfx('config.lua')
+loadCfx('server.lua')
+
+local function stress(src) return players[src].metadata.stress end
+local function fire(name, src, ...) source = src; handlers[name](...) end
+
+-- ── server: stress ──
+players[1] = { metadata = { stress = 10 }, job = { name = 'unemployed', type = 'none' } }
+fire('vanta-hud:server:GainStress', 1, 5)
+check('gain adds', stress(1) == 15, stress(1))
+fire('vanta-hud:server:GainStress', 1, 5)
+check('gain rate-limited', stress(1) == 15, stress(1))
+now = now + 1100
+fire('vanta-hud:server:GainStress', 1, 999)
+check('gain capped per change', stress(1) == 40, stress(1))
+now = now + 1100
+for _, bad in ipairs({ -50, 0, 'abc', 0 / 0 }) do fire('vanta-hud:server:GainStress', 1, bad); now = now + 1100 end
+check('bad amounts ignored (negative, zero, text, NaN)', stress(1) == 40, stress(1))
+fire('vanta-hud:server:RelieveStress', 1, 999)
+check('relieve capped per change', stress(1) == 15, stress(1))
+fire('vanta-hud:server:RelieveStress', 1, 10)
+check('relieve rate-limited', stress(1) == 15, stress(1))
+now = now + 2100
+fire('vanta-hud:server:RelieveStress', 1, 25)
+check('relieve never below 0', stress(1) == 0, stress(1))
+for _ = 1, 10 do now = now + 1100; fire('vanta-hud:server:GainStress', 1, 25) end
+check('gain never above 100', stress(1) == 100, stress(1))
+
+players[2] = { metadata = { stress = 0 }, job = { name = 'police', type = 'leo' } }
+fire('vanta-hud:server:GainStress', 2, 10)
+check('exempt job gains nothing', stress(2) == 0)
+players[2].metadata.stress = 50
+now = now + 2100
+fire('vanta-hud:server:RelieveStress', 2, 10)
+check('exempt job can still relieve', stress(2) == 40)
+
+check('old qb-hud event names work', handlers['hud:server:GainStress'] ~= nil and handlers['hud:server:RelieveStress'] ~= nil)
+fire('vanta-hud:server:GainStress', 99, 5)
+check('unknown player ignored', true)
+
+check('export GainStress has no limit', exported.GainStress(1, 0) and exported.RelieveStress(1, 80) == 20 and exported.GainStress(1, 50) == 70)
+check('export SetStress clamps', exported.SetStress(1, 250) == 100 and exported.SetStress(1, -5) == 0)
+
+-- ── client: messages ──
+local messages = {}
+function SendNUIMessage(m) messages[#messages + 1] = m end
+json = { encode = function(t)
+    local keys = {}
+    for k in pairs(t) do keys[#keys + 1] = k end
+    table.sort(keys)
+    local parts = {}
+    for _, k in ipairs(keys) do
+        local v = t[k]
+        parts[#parts + 1] = k .. '=' .. (type(v) == 'table' and json.encode(v) or tostring(v))
+    end
+    return '{' .. table.concat(parts, ',') .. '}'
+end }
+function CreateThread() end
+function RegisterCommand() end
+function GetCurrentResourceName() return 'vanta-hud' end
+LocalPlayer = { state = {} }
+local playerData = { money = { cash = 100, bank = 500 }, metadata = {} }
+Core.Functions.GetPlayerData = function() return playerData end
+loadCfx('client/main.lua')
+
+SendHud('status', { health = 50 })
+SendHud('status', { health = 50 })
+check('identical messages sent once', #messages == 1, #messages)
+SendHud('status', { health = 49 })
+check('changed message sent', #messages == 2)
+SendHud('status', { health = 49 }, true)
+check('forced message sent', #messages == 3)
+
+messages = {}
+handlers['Vanta:Client:OnPlayerLoaded']()
+check('money sent on load', messages[1] and messages[1].action == 'money' and messages[1].cash == 100)
+playerData.money.cash = 350
+handlers['hud:client:OnMoneyChange']('cash', 250, false)
+local m = messages[#messages]
+check('money change flashes the delta', m.action == 'money' and m.delta == 250 and m.deltaType == 'cash' and m.minus == false and m.cash == 350)
+local count = #messages
+handlers['hud:client:OnMoneyChange']('cash', 250, false)
+check('same change twice still flashes', #messages == count + 1)
+handlers['hud:client:OnMoneyChange']('crypto', 5, false)
+check('other money types ignored', #messages == count + 1)
+
+print(('%d passed, %d failed'):format(passes, failures))
+os.exit(failures == 0 and 0 or 1)

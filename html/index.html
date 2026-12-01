@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vanta-hud</title>
+<link rel="stylesheet" href="vanta.css">
+<link rel="stylesheet" href="hud.css">
+</head>
+<body class="v-root">
+<div class="hud is-hidden" id="hud">
+    <div class="hud-compass">
+        <div class="v-compass">
+            <div class="v-compass__strip"><div class="v-compass__ticks" id="ticks"></div><div class="v-compass__needle"></div></div>
+            <div class="v-compass__place">
+                <span class="v-compass__heading" id="heading"></span>
+                <span class="v-compass__street" id="street"></span>
+                <span class="v-compass__zone" id="zone"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="hud-money"><div class="v-money" id="money"></div></div>
+
+    <div class="hud-vitals" id="vitalsWrap"><div class="v-vitals" id="vitals"></div></div>
+
+    <div class="hud-vehicle">
+        <div class="v-vehicle is-hidden" id="vehicle">
+            <div class="v-vehicle__side">
+                <div class="v-vehicle__flags">
+                    <div class="v-flag" id="flagBelt" title="Seatbelt"></div>
+                    <div class="v-flag" id="flagCruise" title="Cruise control"></div>
+                    <div class="v-flag" id="flagEngine" title="Engine"></div>
+                </div>
+                <div class="v-fuel">
+                    <div class="v-fuel__row"><span class="hud-fuel-label" id="fuelLabel"></span><span id="fuelText"></span></div>
+                    <div class="v-meter" id="fuelMeter"><span></span></div>
+                </div>
+            </div>
+            <div class="v-speed"><div class="v-speed__value" id="speed">0</div><div class="v-speed__unit" id="unit">MPH</div></div>
+        </div>
+    </div>
+</div>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

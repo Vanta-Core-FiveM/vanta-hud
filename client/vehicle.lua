@@ -60,11 +60,43 @@ end
 
 -- ── Cruise control ────────────────────────────────────────────────────────
 
-local function setCruise(on)
+-- Holds the speed you set by working the throttle for you (the old version only capped the top speed,
+-- so the car still slowed down when you let go). Brake, handbrake, a crash or leaving the driver's seat
+-- turns it off. Holding the throttle goes faster, and the new speed is kept when you let go.
+local CRUISE_THROTTLE = 71 -- INPUT_VEH_ACCELERATE
+local CRUISE_CANCEL = { 72, 76 } -- brake / reverse, handbrake
+
+local setCruise
+
+local function cruiseLoop(vehicle, target)
+    CreateThread(function()
+        local ped = PlayerPedId()
+        while Hud.cruise and Hud.vehicle == vehicle and GetPedInVehicleSeat(vehicle, -1) == ped and DoesEntityExist(vehicle) do
+            local speed = GetEntitySpeed(vehicle)
+            local cancelled = false
+            for i = 1, #CRUISE_CANCEL do
+                if IsControlPressed(0, CRUISE_CANCEL[i]) then cancelled = true end
+            end
+            if cancelled or speed < target * 0.5 or not GetIsVehicleEngineRunning(vehicle) then
+                -- braked, or hit something hard
+                setCruise(false)
+                notify('Cruise control off')
+                break
+            end
+            if IsControlPressed(0, CRUISE_THROTTLE) then
+                if speed > target then target = speed end -- driver speeding up: keep the new speed
+            elseif speed < target and IsVehicleOnAllWheels(vehicle) then
+                -- gentle when close to the set speed, firmer further below it
+                SetControlNormal(0, CRUISE_THROTTLE, math.min(1.0, 0.25 + (target - speed) * 0.35))
+            end
+            Wait(0)
+        end
+    end)
+end
+
+function setCruise(on)
     Hud.cruise = on
-    if Hud.vehicle ~= 0 then
-        SetVehicleMaxSpeed(Hud.vehicle, on and GetEntitySpeed(Hud.vehicle) or 0.0) -- 0 removes the limit
-    end
+    if on and Hud.vehicle ~= 0 then cruiseLoop(Hud.vehicle, GetEntitySpeed(Hud.vehicle)) end
 end
 
 if Config.Cruise.Enabled then
@@ -95,10 +127,6 @@ CreateThread(function()
         end
 
         if inVehicle then
-            if Hud.cruise and IsControlPressed(0, 72) then -- braking cancels cruise control
-                setCruise(false)
-                notify('Cruise control off')
-            end
             local class = GetVehicleClass(vehicle)
             SendHud('vehicle', {
                 show = true,

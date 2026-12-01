@@ -93,6 +93,7 @@ json = { encode = function(t)
 end }
 function CreateThread() end
 function RegisterCommand() end
+function RegisterNUICallback() end
 function GetCurrentResourceName() return 'vanta-hud' end
 LocalPlayer = { state = {} }
 local playerData = { money = { cash = 100, bank = 500 }, metadata = {} }
@@ -119,6 +120,78 @@ handlers['hud:client:OnMoneyChange']('cash', 250, false)
 check('same change twice still flashes', #messages == count + 1)
 handlers['hud:client:OnMoneyChange']('crypto', 5, false)
 check('other money types ignored', #messages == count + 1)
+
+-- ── cruise control (client/vehicle.lua), stepped frame by frame ──
+do
+    local threads, commands = {}, {}
+    CreateThread = function(fn) threads[#threads + 1] = coroutine.create(fn) end
+    Wait = function() coroutine.yield() end
+    RegisterCommand = function(name, fn) commands[name] = fn end
+    RegisterKeyMapping = function() end
+    local notes = {}
+    Core.Functions.Notify = function(msg) notes[#notes + 1] = msg end
+    local car = { speed = 20.0, wheels = true, engine = true }
+    local pressed, throttle = {}, nil
+    PlayerPedId = function() return 1 end
+    GetVehiclePedIsIn = function() return 99 end
+    GetPedInVehicleSeat = function() return 1 end
+    GetEntitySpeed = function() return car.speed end
+    DoesEntityExist = function() return true end
+    IsVehicleOnAllWheels = function() return car.wheels end
+    GetIsVehicleEngineRunning = function() return car.engine end
+    IsControlPressed = function(_, c) return pressed[c] == true end
+    SetControlNormal = function(_, c, v) if c == 71 then throttle = v end end
+    SetPedConfigFlag = function() end
+    GetVehicleClass = function() return 0 end
+    GetVehicleEngineHealth = function() return 1000 end
+    GetVehicleFuelLevel = function() return 50 end
+    GetResourceState = function() return 'missing' end
+    Hud.inVehicle, Hud.vehicle, Hud.cruise = true, 99, false
+    loadCfx('client/vehicle.lua')
+    local frame = function()
+        throttle = nil
+        for i = #threads, 1, -1 do
+            local co = threads[i]
+            if coroutine.status(co) == 'dead' then table.remove(threads, i) else assert(coroutine.resume(co)) end
+        end
+    end
+    Hud.inVehicle, Hud.vehicle = true, 99 -- the vehicle loop thread would set these; keep them
+    commands['cruise']()
+    check('cruise turns on', Hud.cruise == true)
+    frame()
+    check('at the set speed: no throttle', throttle == nil)
+    car.speed = 18.0
+    frame()
+    check('slowing down: it presses the throttle', throttle and throttle > 0, throttle)
+    car.speed = 20.0
+    pressed[71] = true
+    car.speed = 25.0
+    frame()
+    check('driver speeds up: no extra throttle', throttle == nil)
+    pressed[71] = nil
+    car.speed = 23.0
+    frame()
+    check('the new, higher speed is kept', throttle and throttle > 0, throttle)
+    pressed[72] = true
+    frame()
+    check('braking turns it off', Hud.cruise == false and notes[#notes] == 'Cruise control off')
+    pressed[72] = nil
+    car.speed = 20.0
+    commands['cruise']()
+    frame()
+    car.speed = 4.0 -- hit a wall
+    frame()
+    check('a crash turns it off', Hud.cruise == false)
+    car.speed = 20.0
+    commands['cruise']()
+    frame()
+    commands['cruise']()
+    frame()
+    check('pressing the key again turns it off', Hud.cruise == false)
+    car.speed = 2.0
+    commands['cruise']()
+    check('too slow to start', Hud.cruise == false)
+end
 
 print(('%d passed, %d failed'):format(passes, failures))
 os.exit(failures == 0 and 0 or 1)

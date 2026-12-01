@@ -17,7 +17,7 @@
     // ── status rings ──
     const RINGS = [
         ['health', 'heart'], ['armor', 'vest'], ['hunger', 'burger'], ['thirst', 'bottle'],
-        ['stress', 'brain'], ['oxygen', 'bubbles'], ['voice', 'mic'],
+        ['stamina', 'bolt'], ['stress', 'brain'], ['oxygen', 'bubbles'], ['voice', 'mic'],
     ];
     $('#vitals').innerHTML = RINGS.map(([key, ic]) => `
         <div class="v-ring v-ring--${key} is-hidden" id="ring-${key}">
@@ -38,6 +38,7 @@
         setRing('armor', s.armor, { show: s.armor > 0 });
         setRing('hunger', s.hunger, { low: s.hunger <= 20 });
         setRing('thirst', s.thirst, { low: s.thirst <= 20 });
+        setRing('stamina', s.stamina ?? 100, { low: s.stamina != null && s.stamina <= 20 });
         setRing('stress', s.stress, { show: s.stress > 0 });
         setRing('oxygen', s.oxygen ?? 100, { show: s.oxygen != null, low: s.oxygen != null && s.oxygen <= 25 });
         const voice = s.voice || {};
@@ -126,7 +127,7 @@
     if (!window.GetParentResourceName) {
         document.body.style.background = 'linear-gradient(180deg, #0d1020, #1b1413)'; // stand-in for the game world
         handlers.visible({ show: true });
-        status({ health: 86, armor: 40, hunger: 64, thirst: 18, stress: 30, voice: { range: 2, talking: true } });
+        status({ health: 86, armor: 40, hunger: 64, thirst: 18, stamina: 55, stress: 30, voice: { range: 2, talking: true } });
         anchor({ left: 0.0145, top: 0.795, bottom: 0.968, visible: true });
         compass({ heading: 45, street: 'Vespucci Blvd', zone: 'Little Seoul' });
         moneyUpdate({ cash: 1240, bank: 48210, delta: 250, deltaType: 'cash' });

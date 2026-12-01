@@ -18,7 +18,8 @@ Config.Seatbelt = {
     Key = 'B',
 }
 
--- Cruise control: holds your current speed until you brake or turn it off.
+-- Cruise control: holds your current speed (it works the throttle for you). Brake, handbrake or the key
+-- again turns it off; hold the throttle to go faster and it keeps the new speed.
 Config.Cruise = {
     Enabled = true,
     Key = 'Y',

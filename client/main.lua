@@ -95,6 +95,11 @@ local function oxygenPercent(ped)
     return math.max(0, math.min(100, GetPlayerUnderwaterTimeRemaining(PlayerId()) / MAX_UNDERWATER * 100))
 end
 
+--- Sprint stamina left, 0-100. The native reports how much has been used, so it's turned around.
+local function staminaPercent()
+    return math.max(0, math.min(100, 100 - GetPlayerSprintStaminaRemaining(PlayerId())))
+end
+
 local function sendStatus()
     local ped = PlayerPedId()
     local meta = PlayerData.metadata or {}
@@ -104,6 +109,7 @@ local function sendStatus()
         hunger = round(meta.hunger or 100),
         thirst = round(meta.thirst or 100),
         stress = round(meta.stress or 0),
+        stamina = round(staminaPercent()),
         oxygen = oxygenPercent(ped) and round(oxygenPercent(ped)) or nil,
         voice = voiceState(),
     })
@@ -204,6 +210,29 @@ CreateThread(function()
             HideHudComponentThisFrame(8)  -- vehicle class
             HideHudComponentThisFrame(9)  -- street name
             HideHudComponentThisFrame(13) -- cash change
+            Wait(0)
+        else
+            Wait(500)
+        end
+    end
+end)
+
+-- GTA draws its own health and armour bars under the minimap; the rings replace them.
+-- The minimap scaleform is told to hide them (mode 3). It has to be repeated while the map shows,
+-- because the game sets them up again (e.g. when the big map is toggled).
+CreateThread(function()
+    local minimap = RequestScaleformMovie('minimap')
+    local timeout = GetGameTimer() + 5000
+    while not HasScaleformMovieLoaded(minimap) and GetGameTimer() < timeout do Wait(0) end
+    -- toggling the big map once makes the game apply the change straight away
+    SetRadarBigmapEnabled(true, false)
+    Wait(0)
+    SetRadarBigmapEnabled(false, false)
+    while true do
+        if IsRadarEnabled() and not IsRadarHidden() then
+            BeginScaleformMovieMethod(minimap, 'SETUP_HEALTH_ARMOUR')
+            ScaleformMovieMethodAddParamInt(3)
+            EndScaleformMovieMethod()
             Wait(0)
         else
             Wait(500)

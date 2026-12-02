@@ -161,6 +161,8 @@ do
     SetPedConfigFlag = function() end
     GetVehicleClass = function() return 0 end
     GetVehicleEngineHealth = function() return 1000 end
+    local vehState = { checkEngine = true, mechFaults = { 'Low oil' } }
+    Entity = function() return { state = vehState } end
     GetVehicleFuelLevel = function() return 50 end
     GetResourceState = function() return 'missing' end
     Hud.inVehicle, Hud.vehicle, Hud.cruise = true, 99, false
@@ -205,6 +207,9 @@ do
     commands['cruise']()
     frame()
     check('pressing the key again turns it off', Hud.cruise == false)
+    local lastVehicle
+    for _, m in ipairs(messages) do if m.action == 'vehicle' and m.show then lastVehicle = m end end
+    check('vehicle HUD gets the mechanic check-engine statebag', lastVehicle and lastVehicle.checkEngine == true and lastVehicle.faults[1] == 'Low oil')
     car.speed = 2.0
     commands['cruise']()
     check('too slow to start', Hud.cruise == false)

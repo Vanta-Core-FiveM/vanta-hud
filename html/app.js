@@ -115,7 +115,10 @@
         belt.style.display = v.beltEnabled === false ? 'none' : '';
         belt.className = 'v-flag ' + (v.belt ? 'is-on' : 'is-warn');
         $('#flagCruise').className = 'v-flag ' + (v.cruise ? 'is-on' : '');
-        $('#flagEngine').className = 'v-flag ' + (v.engine != null && v.engine < 30 ? 'is-warn' : '');
+        const eng = $('#flagEngine');
+        eng.className = 'v-flag ' + ((v.checkEngine || (v.engine != null && v.engine < 30)) ? 'is-warn' : '');
+        // .title is a DOM property, so the fault names need no HTML escaping
+        eng.title = v.checkEngine && Array.isArray(v.faults) && v.faults.length ? 'Check engine: ' + v.faults.map(String).join(', ') : 'Engine';
         const fuel = clamp(v.fuel);
         $('#fuelText').textContent = `${Math.round(fuel)}%`;
         $('#fuelMeter').className = 'v-meter' + (fuel < 15 ? ' v-meter--danger' : fuel < 30 ? ' v-meter--warn' : '');

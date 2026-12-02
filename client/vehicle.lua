@@ -137,6 +137,9 @@ CreateThread(function()
                 belt = Hud.seatbelt,
                 beltEnabled = not NO_BELT[class],
                 cruise = Hud.cruise,
+                -- vanta-mechanicjob publishes these statebags when a car has service faults
+                checkEngine = Entity(vehicle).state.checkEngine == true,
+                faults = Entity(vehicle).state.mechFaults,
             })
             Wait(100)
         else
